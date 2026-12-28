@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203d35">
+  <title>Authorship — The teacher's desk</title>
+  <link rel="stylesheet" href="/assets/styles.css?v=8">
+  <script src="/assets/app.js?v=4" defer></script>
+  <script type="module" src="/assets/workshop.mjs?v=8"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Authorship home"><span class="brand-mark">a.</span> Authorship</a>
+    <nav aria-label="Workspace"><button type="button" class="nav-button" id="desk-nav" aria-current="page">The desk</button><button type="button" class="nav-button" id="review-nav">Review</button></nav>
+    <div class="engine" id="engine" aria-live="polite"><span class="status-dot"></span><span id="engine-text">Connecting…</span></div>
+  </header>
+  <main>
+    <section id="hero" class="hero" aria-label="Interactive authorship desk">
+      <div id="scene" class="scene" aria-hidden="true"></div>
+      <div class="fallback" id="fallback">
+        <div class="fallback-board"><span>Authorship</span><small>AI writing detector</small></div>
+        <div class="fallback-table"><div class="fallback-mug"></div><div class="fallback-plant"><i></i><i></i><i></i></div><div class="fallback-paper"></div><div class="fallback-blueprint"></div><div class="fallback-pencil"></div></div>
+      </div>
+      <button id="start" class="scene-button start" type="button"><span>Start checking</span><small>Open an answer <b>↗</b></small></button>
+      <button id="blueprint" class="scene-button blueprint" type="button"><span>How it works</span><small>Field notes ↗</small></button>
+      <div class="desk-footer"><span>LOCAL WORKSPACE <i></i> YOUR TEXT STAYS HERE</span><button class="quiet" id="guide-footer" type="button">About detection ↗</button></div>
+    </section>
+    <section id="workspace" class="workspace-view" hidden>
+      <div class="workspace-wrap">
+        <div class="workspace-heading">
+          <button class="back" type="button" id="back">← Back to the desk</button>
+          <div><h1>Review an answer.</h1><p>Look for AI-like writing patterns, not proof of authorship.</p></div>
+        </div>
+        <div class="workspace">
+          <section class="paper" aria-labelledby="input-heading">
+            <header class="section-head"><div><h2 id="input-heading">Student answer</h2><p>Paste an answer or upload a text file.</p></div><button class="text-button" id="clear" type="button">Clear</button></header>
+            <label class="sr-only" for="answer">Student answer</label>
+            <textarea id="answer" maxlength="20000" placeholder="Begin here…" spellcheck="false"></textarea>
+            <div class="paper-foot"><span id="count" aria-live="polite">0 words</span><span id="sample-note">50 words minimum</span><label class="file-button" for="file">↑ Upload .txt <input type="file" id="file" accept=".txt,text/plain" class="sr-only"></label></div>
+            <div class="controls"><div class="model-label"><span class="tiny-dot"></span><div>DACTYL<small>Local inference</small></div></div><button class="primary" id="analyze" type="button" disabled>Analyze answer <span aria-hidden="true">↗</span></button></div>
+            <p class="error" id="error" role="alert" hidden></p>
+          </section>
+          <section class="review" aria-labelledby="review-heading" aria-live="polite">
+            <header class="section-head review-head"><div><h2 id="review-heading">Detection report</h2><p>Model assessment, not a verdict.</p></div><span class="report-icon" aria-hidden="true">✳</span></header>
+            <div id="empty" class="empty"><div class="empty-sheet" aria-hidden="true"><b>Aa</b><i></i><i></i><i></i><em>?</em></div><h3>Ready to review</h3><p>Your result will appear here after you analyze an answer.</p></div>
+            <div id="report" hidden>
+              <div id="result-label" class="result-label"></div>
+              <div id="score-block" hidden><div class="score-line"><span id="score" class="score"></span><span class="score-unit">/ 100<br>model signal</span></div><div class="meter" aria-hidden="true"><span id="meter-fill"></span></div><div class="meter-labels"><span>Lower signal</span><span>Elevated signal</span></div></div>
+              <p class="report-note" id="report-note"></p><div id="sections" class="sections"></div>
+              <div class="report-footer"><span id="metadata"></span><button id="download" class="text-button" type="button">Export report ↓</button></div>
+            </div>
+            <aside class="caution"><strong>A starting point, not a conclusion.</strong><p>AI detectors can misclassify original work. Discuss the answer with the student and compare it with authenticated writing before taking action.</p></aside>
+          </section>
+        </div>
+        <footer class="workspace-footer"><span>Authorship · Local detection</span><button class="text-button" id="guide-review">About detection</button><a href="/docs">API documentation ↗</a></footer>
+      </div>
+    </section>
+  </main>
+  <dialog id="guide" class="guide">
+    <button type="button" class="close-guide" id="close-guide" aria-label="Close guide">×</button>
+    <div class="guide-grid"><span>Field notes</span><h2>A little context.</h2><div class="guide-rule"></div>
+      <h3>01 / Provide enough writing</h3><p>Paste at least 50 words of English prose. Longer, authentic samples provide more context.</p>
+      <h3>02 / Read the signal</h3><p>DACTYL analyzes text locally and returns a model score. It is not a calibrated probability of AI authorship.</p>
+      <h3>03 / Review thoughtfully</h3><p>A score alone cannot determine misconduct. Use it as one possible prompt for a conversation with the student.</p>
+      <button class="guide-done" id="guide-done" type="button">Got it →</button>
+    </div>
+  </dialog>
+</body>
+</html>

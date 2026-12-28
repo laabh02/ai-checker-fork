@@ -1,0 +1,6 @@
+{
+  "start": { "x": 0.491, "y": 0.635, "w": 0.332, "h": 0.133, "angle": -7 },
+  "blueprint": { "x": 0.192, "y": 0.813, "w": 0.166, "h": 0.251, "angle": -20 },
+  "startCaption": false,
+  "blueprintCaption": false
+}
