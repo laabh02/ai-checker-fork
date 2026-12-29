@@ -119,3 +119,6 @@ updateInput();health();
  },{passive:true});
  view.addEventListener("pointerleave",()=>{if(pending)cancelAnimationFrame(pending);pending=0;view.style.removeProperty("--glow-x");view.style.removeProperty("--glow-y")});
 }
+
+// A direct navigation from the marking page opens the existing detector.
+if(location.hash==="#review"){showWorkspace()}

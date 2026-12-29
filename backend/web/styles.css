@@ -164,3 +164,7 @@
   .workspace-view{--glow-x:80%!important;--glow-y:12%!important}
 }
 
+
+/* Link navigation to the new teacher marking workflow. */
+.topbar nav a.nav-button{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+@media(max-width:650px){.topbar{gap:6px;padding-inline:10px}.topbar nav{gap:4px}.topbar .nav-button{font-size:11px;padding-inline:2px}.topbar .brand{font-size:18px;gap:4px}.topbar .brand-mark{width:23px;height:23px;font-size:19px}.topbar .engine{font-size:10px;max-width:80px;overflow:hidden}.topbar .engine span:last-child{overflow:hidden;text-overflow:ellipsis}}

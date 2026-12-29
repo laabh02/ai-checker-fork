@@ -1,6 +1,6 @@
 # Authorship
 
-A local AI-writing signal checker for teachers, with an interactive Three.js workshop and notebook-style review interface.
+A local teacher's answer-review tool with an interactive Three.js workshop: AI-writing detection plus camera-based handwriting transcription and rubric-based marking.
 
 ## Run on Windows
 
@@ -12,6 +12,12 @@ A local AI-writing signal checker for teachers, with an interactive Three.js wor
 The FastAPI server serves both the interface and detection API locally. After setup, inference works with the downloaded model without sending student answers to an external inference API.
 
 See [local setup and limitations](LOCAL_SETUP.md) and [upstream attribution](UPSTREAM.md).
+
+## Teacher marking (V2)
+
+Open **Mark answers** to photograph an answer, verify its transcription, enter a marking scheme and review suggested scores. Run `Setup-Evaluation.cmd` once to prepare the local Qwen vision evaluator. See [evaluation setup and limitations](EVALUATION_SETUP.md).
+
+Marking is independent of DACTYL: suggested marks must be reviewed and approved by a teacher.
 
 ## Important limitations
 
