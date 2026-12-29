@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#203d35">
   <title>Authorship — Mark an answer</title>
   <link rel="stylesheet" href="/assets/styles.css?v=8">
-  <link rel="stylesheet" href="/assets/grade.css?v=1">
-  <script src="/assets/grade.js?v=1" defer></script>
+  <link rel="stylesheet" href="/assets/grade.css?v=2">
+  <script src="/assets/grade.js?v=2" defer></script>
 </head>
 <body class="grading-page">
   <header class="topbar">
@@ -43,37 +43,54 @@
           <div id="ocr-warnings" class="caution" hidden></div>
           <label class="field-label" for="student-answer">Answer text <small>Editable transcription</small></label>
           <textarea id="student-answer" maxlength="12000" rows="6" placeholder="Read the photo or type the student's answer here." spellcheck="false"></textarea>
-          <label class="checkline"><input type="checkbox" id="confirmed"> <span>I have checked the answer text against the original.</span></label>
-          <p class="field-note">Correct recognition errors before marking. Preserve the student's original mistakes.</p>
+          <label id="ocr-confirm-line" class="checkline" hidden><input type="checkbox" id="confirmed"> <span>I have checked the answer text against the original.</span></label>
+          <p class="field-note" id="ocr-confirm-note" hidden>Correct recognition errors before marking. Preserve the student's original mistakes.</p>
         </section>
 
         <section class="paper rubric-paper" aria-labelledby="rubric-heading">
-          <header class="section-head"><div><h2 id="rubric-heading">Marking scheme</h2><p>Tell the evaluator what earns marks.</p></div><span class="rubric-stamp" aria-hidden="true">✓</span></header>
+          <header class="section-head"><div><h2 id="rubric-heading">Set the question</h2><p>Let AI propose a marking scheme, or use your own.</p></div><span class="rubric-stamp" aria-hidden="true">✓</span></header>
+          <div class="mark-mode" role="group" aria-label="Marking mode">
+            <button type="button" id="mode-auto" aria-pressed="true">Automatic</button>
+            <button type="button" id="mode-rubric" aria-pressed="false">Own rubric</button>
+          </div>
           <label class="field-label" for="question">Question</label>
           <textarea id="question" maxlength="3000" rows="2" placeholder="What is the question asking?"></textarea>
+          <div id="auto-fields">
+            <label class="field-label" for="auto-max">Maximum marks</label>
+            <input class="auto-max" id="auto-max" type="number" min=".5" max="300" step=".5" value="2">
+            <p class="field-note">Include all question context, including any relevant passage or diagram description. AI generates its own answer and criteria first.</p>
+          </div>
+          <div id="rubric-fields" hidden>
           <label class="field-label" for="reference">Model answer or marking guidance</label>
           <textarea id="reference" maxlength="6000" rows="4" placeholder="Provide the expected answer, including valid alternatives."></textarea>
           <div class="criteria-head"><h3>Marking criteria</h3><span>Max. marks</span></div>
           <div id="criteria"></div>
           <div class="rubric-bottom"><button id="add-criterion" class="text-button" type="button">+ Add criterion</button><span class="total-label">Total <strong id="rubric-total">2</strong> marks</span></div>
+          </div>
           <div class="mark-actions">
             <button id="grade" class="primary" type="button" disabled>Suggest marks</button>
-            <button id="manual" class="secondary" type="button" disabled>Mark manually</button>
+            <button id="manual" class="secondary" type="button" disabled hidden>Mark manually</button>
           </div>
-          <p class="field-note" id="grade-readiness" aria-live="polite">Complete the question, rubric and verified answer first.</p>
+          <p class="field-note" id="grade-readiness" aria-live="polite">Enter the question, maximum marks and student answer.</p>
           <p class="error" id="grade-error" role="alert" hidden></p>
-          <aside class="caution"><strong>The rubric is yours.</strong><p>Suggestions are not final grades. Review handwriting, equations, diagrams and reasoning before assigning marks.</p></aside>
+          <aside class="caution"><strong>Teacher review is essential.</strong><p>AI-generated answers and scoring criteria can be wrong. Inspect the work and marking scheme before approving any grade.</p></aside>
         </section>
 
         <section class="review grade-report" id="grade-report" aria-labelledby="report-heading">
           <header class="section-head"><div><h2 id="report-heading">Marking report</h2><p id="report-sub">Review each criterion, then confirm the final marks.</p></div><span class="report-icon" aria-hidden="true">✳</span></header>
-          <div id="grade-empty" class="grade-empty"><span class="empty-mark" aria-hidden="true">— / —</span><div><h3>Awaiting your marking scheme</h3><p>Suggested marks, quoted evidence and feedback will appear here. You can also mark manually.</p></div></div>
+          <div id="grade-empty" class="grade-empty"><span class="empty-mark" aria-hidden="true">— / —</span><div><h3>Ready to mark an answer</h3><p>Enter a question, maximum marks and student answer to get suggested marks, evidence and feedback.</p></div></div>
           <div id="grade-result" hidden>
             <div class="mark-summary"><div><span class="field-note" id="report-label">Suggested marks · teacher review required</span><div class="mark-number"><span id="mark-score">—</span><small> / <span id="mark-max">0</span></small></div></div><div class="summary-status"><span class="result-label" id="review-status">Draft</span><p id="review-warning"></p></div></div>
+            <div id="generated-scheme" class="generated-scheme" hidden>
+              <h3>AI-generated model answer</h3>
+              <p id="generated-answer"></p>
+              <p class="field-note" id="scheme-notes"></p>
+              <button type="button" class="secondary" id="reuse-scheme">Edit or reuse this rubric</button>
+            </div>
             <div id="marked-criteria" class="marked-criteria"></div>
             <label class="field-label" for="feedback">Feedback to student <small>Editable</small></label>
             <textarea class="feedback" id="feedback" rows="3" maxlength="2000" placeholder="Write constructive feedback here."></textarea>
-            <div class="final-actions"><label class="checkline"><input id="teacher-confirm" type="checkbox"> <span>I have reviewed the evidence and all marks.</span></label><div class="final-buttons"><button class="primary" id="approve" type="button" disabled>Approve marks</button><button class="secondary" id="export" type="button" disabled>Export report</button></div></div>
+            <div class="final-actions"><label class="checkline"><input id="teacher-confirm" type="checkbox"> <span>I have reviewed the marking scheme, evidence and all marks.</span></label><div class="final-buttons"><button class="primary" id="approve" type="button" disabled>Approve marks</button><button class="secondary" id="export" type="button" disabled>Export report</button></div></div>
             <p class="field-note" id="approval-status" aria-live="polite">Approval is required before export.</p>
             <div class="authorship-extra">
               <div><h3>Optional authorship review</h3><p>DACTYL is separate from marking. AI-writing signals must never change scores automatically.</p></div>

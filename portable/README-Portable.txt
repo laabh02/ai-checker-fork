@@ -22,6 +22,13 @@ internet without access controls. Authorship does not save student answer
 photos; exported marking reports may contain student work. Logs and newly
 generated runtime state are stored in the state folder.
 
+AUTOMATIC MARKING
+Choose Mark answers, then enter the question, maximum marks and student answer.
+Automatic mode generates its own suggested answer and marking scheme before
+marking. Own rubric mode supports a teacher-supplied marking scheme. No new
+models or cloud APIs are required. Two AI calls can be slow on CPU.
+Adapted from Liang Gou’s MIT-licensed AI Grader; notice in licenses/.
+
 TEACHER REVIEW
 Verify any transcription against the original. Suggestions are not validated
 grades; approve or correct every score yourself. DACTYL produces a model signal

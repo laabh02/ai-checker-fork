@@ -9,6 +9,7 @@ import json
 import math
 import os
 from ...core.inference import inference_slot
+from ...models.solve_first import solve_and_rubric, check_rubric_output
 import urllib.error
 import urllib.request
 from typing import Annotated
@@ -48,6 +49,19 @@ class GradeRequest(StrictModel):
     reference: Text = Field(max_length=6000)
     answer: Text = Field(max_length=12000)
     criteria: list[Criterion] = Field(min_length=1, max_length=12)
+
+
+class AutoGradeRequest(StrictModel):
+    question: Text = Field(max_length=3000)
+    answer: Text = Field(max_length=12000)
+    max_marks: float = Field(gt=0, le=300, allow_inf_nan=False)
+
+
+class GeneratedRubric(StrictModel):
+    solution: Text = Field(max_length=6000)
+    criteria: list[Criterion] = Field(min_length=1, max_length=12)
+    notes: str = Field(max_length=1000)
+    needs_review: bool
 
 
 class CriterionSuggestion(StrictModel):
@@ -103,7 +117,7 @@ def health():
         return {"ready": False, "model": MODEL, "message": "Start Ollama to use camera transcription and AI marking"}
 
 
-def _local_chat(system, content, schema, image=None, num_predict=2500):
+def _local_chat(system, content, schema, image=None, num_predict=2500, keep_alive=0):
     if not _slot.acquire(blocking=False):
         raise HTTPException(429, "The local evaluator is busy. Wait for the current request to finish.")
     try:
@@ -112,7 +126,7 @@ def _local_chat(system, content, schema, image=None, num_predict=2500):
             user["images"] = [image]
         response = _call("/api/chat", {
             "model": MODEL, "stream": False, "think": False, "format": schema,
-            "keep_alive": 0, "options": {"temperature": 0, "num_ctx": 12288, "num_predict": num_predict},
+            "keep_alive": keep_alive, "options": {"temperature": 0, "num_ctx": 12288, "num_predict": num_predict},
             "messages": [{"role": "system", "content": system}, user],
         })
         if response.get("done_reason") == "length":
@@ -218,3 +232,26 @@ def grade(request: GradeRequest):
         }
     except (ValueError, TypeError, KeyError):
         raise HTTPException(502, "The model did not return a valid rubric report. Retry or grade manually.") from None
+
+
+
+@router.post("/grade-auto")
+def grade_auto(request: AutoGradeRequest):
+    if abs(request.max_marks * 2 - round(request.max_marks * 2)) > 1e-8:
+        raise HTTPException(422, "Use whole or half marks.")
+    if len(request.question) + len(request.answer) > 15000:
+        raise HTTPException(422, "Use a shorter question or answer for the local model.")
+    try:
+        generated = GeneratedRubric.model_validate(solve_and_rubric(
+            request.question, request.max_marks, _local_chat, GeneratedRubric.model_json_schema()))
+        check_rubric_output(generated.solution, generated.criteria, request.max_marks)
+    except (ValueError, TypeError, KeyError):
+        raise HTTPException(502, "AI could not generate a valid marking scheme. Retry or use your own rubric.") from None
+    if generated.needs_review:
+        raise HTTPException(422, "The AI needs more question context: " + (generated.notes or "Check the question or use your own rubric."))
+    report = grade(GradeRequest(question=request.question, reference=generated.solution,
+                                answer=request.answer, criteria=generated.criteria))
+    report.update({"mode": "automatic", "reference": generated.solution,
+                   "scheme_notes": generated.notes,
+                   "reference_source": "AI-generated; verify before approving"})
+    return report

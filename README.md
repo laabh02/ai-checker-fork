@@ -15,7 +15,9 @@ See [local setup and limitations](LOCAL_SETUP.md) and [upstream attribution](UPS
 
 ## Teacher marking (V2)
 
-Open **Mark answers** to photograph an answer, verify its transcription, enter a marking scheme and review suggested scores. Run `Setup-Evaluation.cmd` once to prepare the local Qwen vision evaluator. See [evaluation setup and limitations](EVALUATION_SETUP.md).
+Open **Mark answers** to photograph an answer, verify its transcription, enter only the question and maximum marks (or choose your own rubric), and review suggested scores. Run `Setup-Evaluation.cmd` once to prepare the local Qwen vision evaluator. See [evaluation setup and limitations](EVALUATION_SETUP.md).
+
+The solve-first marking scheme generator is adapted from [Liang Gou’s AI Grader](https://github.com/LiangGou/ai-grader) (MIT). See the [license](backend/app/models/AI-GRADER-LICENSE.txt). It uses the same existing Qwen model; no OpenAI API key or additional model is required.
 
 Marking is independent of DACTYL: suggested marks must be reviewed and approved by a teacher.
 

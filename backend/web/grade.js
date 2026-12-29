@@ -1,7 +1,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const answer=$("student-answer"),question=$("question"),reference=$("reference"),confirmed=$("confirmed");
-let photo=null, stream=null, cameraGeneration=0, photoGeneration=0, busy=false, revision=0, report=null, approved=null, ocrUsed=false;
+let photo=null, stream=null, cameraGeneration=0, photoGeneration=0, busy=false, revision=0, report=null, approved=null, ocrUsed=false, mode="automatic", rubricSource="Teacher supplied";
 const workflow=[...document.querySelectorAll(".workflow span")];
 const error=(id,message="")=>{$(id).textContent=message;$(id).hidden=!message};
 const setStep=n=>workflow.forEach((x,i)=>x.classList.toggle("current",i===n));
@@ -10,19 +10,26 @@ const half=x=>Math.abs(x*2-Math.round(x*2))<1e-8;
 const fmt=n=>n===null?"—":String(Math.round(n*100)/100);
 const fieldValues=()=>[...$("criteria").querySelectorAll(".criterion")].map(row=>({description:row.querySelector(".criterion-text").value.trim(),max_marks:num(row.querySelector(".criterion-max").value)}));
 const maxTotal=()=>fieldValues().reduce((s,c)=>s+(c.max_marks||0),0);
-const payload=()=>({question:question.value.trim(),reference:reference.value.trim(),answer:answer.value.trim(),criteria:fieldValues()});
-const ready=()=>{const p=payload();return Boolean(p.question&&p.reference&&p.answer&&confirmed.checked&&p.criteria.length&&p.criteria.every(c=>c.description&&c.max_marks!==null&&c.max_marks>0&&c.max_marks<=100&&half(c.max_marks))&&maxTotal()<=300&&p.question.length+p.reference.length+p.answer.length+p.criteria.reduce((s,c)=>s+c.description.length,0)<=18000)};
+const payload=()=>mode==="automatic"?{question:question.value.trim(),answer:answer.value.trim(),max_marks:num($("auto-max").value)}:({question:question.value.trim(),reference:reference.value.trim(),answer:answer.value.trim(),criteria:fieldValues()});
+const needsConfirmation=()=>Boolean(photo||ocrUsed);
+const ready=()=>{const p=payload();if(!p.question||!p.answer||(needsConfirmation()&&!confirmed.checked))return false;
+ if(mode==="automatic")return p.max_marks!==null&&p.max_marks>=.5&&p.max_marks<=300&&half(p.max_marks);
+ return Boolean(p.reference&&p.criteria.length&&p.criteria.every(c=>c.description&&c.max_marks!==null&&c.max_marks>0&&c.max_marks<=100&&half(c.max_marks))&&maxTotal()<=300&&p.question.length+p.reference.length+p.answer.length+p.criteria.reduce((s,c)=>s+c.description.length,0)<=18000)};
 function invalidate(){
  revision++;report=null;approved=null;$("grade-result").hidden=true;$("grade-empty").hidden=false;$("teacher-confirm").checked=false;
  $("authorship-result").hidden=true;setStep(0);error("grade-error");
 }
 function update(){
  $("rubric-total").textContent=fmt(maxTotal());
+ $("auto-fields").hidden=mode!=="automatic";$("rubric-fields").hidden=mode==="automatic";$("manual").hidden=mode==="automatic";
+ $("mode-auto").setAttribute("aria-pressed",String(mode==="automatic"));$("mode-rubric").setAttribute("aria-pressed",String(mode==="rubric"));
+ $("mode-auto").disabled=busy;$("mode-rubric").disabled=busy;
+ $("ocr-confirm-line").hidden=!needsConfirmation();$("ocr-confirm-note").hidden=!needsConfirmation();
  $("grade").disabled=busy||!ready();$("manual").disabled=busy||!ready();
  $("transcribe").disabled=busy||!photo;
  $("open-camera").disabled=busy;$("photo-file").disabled=busy;
  $("clear-answer").disabled=busy;$("remove-photo").disabled=busy;
- $("grade-readiness").textContent=busy?"Local AI is working. This can take a moment on CPU.":ready()?"Ready to suggest marks or mark manually.":"Enter the question, marking guidance and criteria; confirm the answer text.";
+ $("grade-readiness").textContent=busy?"Local AI is working. This can take a moment on CPU.":ready()?(mode==="automatic"?"Ready to generate a scheme and suggest marks.":"Ready to suggest marks or mark manually."):(needsConfirmation()&&!confirmed.checked?"Confirm the transcription against the original.":mode==="automatic"?"Enter the question, maximum marks and student answer.":"Enter the question, marking guidance and criteria.");
  $("add-criterion").disabled=$("criteria").children.length>=12;
  for(const remove of $("criteria").querySelectorAll(".remove-criterion"))remove.disabled=$("criteria").children.length===1;
 }
@@ -43,7 +50,11 @@ function row(description="",maximum=2){
  const remove=document.createElement("button");remove.type="button";remove.className="remove-criterion";remove.textContent="×";remove.setAttribute("aria-label","Remove criterion");remove.addEventListener("click",()=>{el.remove();invalidate();update()});
  el.append(desc,marks,remove);$("criteria").append(el);return desc;
 }
-row();$("add-criterion").addEventListener("click",()=>{const d=row("",1);invalidate();update();d.focus()});
+function changeMode(next){if(busy||mode===next)return;mode=next;invalidate();update();}
+ $("mode-auto").addEventListener("click",()=>changeMode("automatic"));
+ $("mode-rubric").addEventListener("click",()=>changeMode("rubric"));
+ $("auto-max").addEventListener("input",()=>{invalidate();update()});
+ row();$("add-criterion").addEventListener("click",()=>{const d=row("",1);invalidate();update();d.focus()});
 $("criteria").addEventListener("input",()=>{invalidate();update()});
 for(const el of [question,reference])el.addEventListener("input",()=>{invalidate();update()});
 answer.addEventListener("input",()=>{confirmed.checked=false;invalidate();update()});
@@ -121,9 +132,12 @@ function reportRows(result,manual=false){
  });
 }
 function render(result,p,manual=false){
- report={data:result,inputs:p,manual};approved=null;$("grade-empty").hidden=true;$("grade-result").hidden=false;
+ report={data:result,inputs:{...p,reference:result.reference||p.reference},manual};
+ $("generated-scheme").hidden=result.mode!=="automatic";
+ $("generated-answer").textContent=result.reference||"";
+ $("scheme-notes").textContent=result.scheme_notes||"Check the generated answer and criteria before approving.";approved=null;$("grade-empty").hidden=true;$("grade-result").hidden=false;
  $("report-label").textContent=manual?"Manual marking · teacher review required":"Suggested marks · teacher review required";
- $("mark-max").textContent=fmt(result.max_total);$("review-status").textContent="Draft";
+ $("mark-max").textContent=fmt(result.max_total);$("review-status").textContent="Draft";$("approval-status").textContent="Approval is required before export.";
  $("review-warning").textContent=result.needs_review?"Some evidence or reasoning requires extra teacher review.":"";
  $("feedback").value=result.feedback||"";$("teacher-confirm").checked=false;
  $("authorship-result").hidden=true;$("authorship-check").disabled=false;
@@ -132,12 +146,19 @@ function render(result,p,manual=false){
 }
 $("grade").addEventListener("click",async()=>{
  if(busy||!ready())return;const p=payload(),id=revision;busy=true;update();error("grade-error");setStep(1);$("grade").textContent="Evaluating…";
- try{const result=await request("evaluation/grade",p);if(id===revision)render(result,p);}
+ try{const result=await request(mode==="automatic"?"evaluation/grade-auto":"evaluation/grade",p);if(id===revision)render(result,p);}
  catch(e){if(id===revision){error("grade-error",e.message);setStep(0)}}
  finally{busy=false;$("grade").textContent="Suggest marks";update();health()}
 });
+$("reuse-scheme").addEventListener("click",()=>{
+ if(!report||busy||report.data.mode!=="automatic")return;
+ const d=report.data;if(!window.confirm("Use this generated scheme as an editable rubric? The current draft report will be cleared."))return;
+ reference.value=d.reference;rubricSource="AI-generated, teacher-editable";$("criteria").replaceChildren();
+ for(const c of d.criteria)row(c.description,c.max_marks);
+ changeMode("rubric");reference.focus();
+});
 $("manual").addEventListener("click",()=>{
- if(busy||!ready())return;const p=payload();render({criteria:p.criteria.map((c,index)=>({...c,index,suggested_marks:null,evidence:"",reason:""})),max_total:maxTotal(),feedback:"",needs_review:false,model:null},p,true);
+ if(busy||mode!=="rubric"||!ready())return;const p=payload();render({criteria:p.criteria.map((c,index)=>({...c,index,suggested_marks:null,evidence:"",reason:""})),max_total:maxTotal(),feedback:"",needs_review:false,model:null},p,true);
 });
 function marks(){
  if(!report)return null;
@@ -153,7 +174,7 @@ $("feedback").addEventListener("input",()=>{unapprove();updateFinal()});
 $("teacher-confirm").addEventListener("change",()=>{if(!$("teacher-confirm").checked)unapprove();updateFinal()});
 $("approve").addEventListener("click",()=>{
  const list=marks();if(!report||!list||!$("teacher-confirm").checked)return;
- approved={question:report.inputs.question,reference:report.inputs.reference,student_answer:report.inputs.answer,criteria:report.data.criteria.map((c,i)=>({...c,final_marks:list[i]})),final_total:list.reduce((s,v)=>s+v,0),maximum_total:report.data.max_total,feedback:$("feedback").value,model:report.data.model,teacher_approved:true,approved_at:new Date().toISOString()};
+ approved={mode:report.manual?"manual":report.data.mode||"rubric",reference_source:report.data.reference_source||rubricSource,question:report.inputs.question,reference:report.inputs.reference,student_answer:report.inputs.answer,criteria:report.data.criteria.map((c,i)=>({...c,final_marks:list[i]})),final_total:list.reduce((s,v)=>s+v,0),maximum_total:report.data.max_total,feedback:$("feedback").value,model:report.data.model,teacher_approved:true,approved_at:new Date().toISOString()};
  $("review-status").textContent="Teacher approved";$("report-label").textContent="Final marks";$("approval-status").textContent="Marked and approved. Export is ready.";updateFinal();
 });
 $("export").addEventListener("click",()=>{

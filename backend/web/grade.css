@@ -63,3 +63,14 @@
 @media(max-width:920px){.grade-heading{display:block}.workflow{margin-top:12px}.grade-grid{grid-template-columns:1fr}.grade-report{grid-column:auto}.grade-grid .paper{min-width:0}}
 @media(max-width:650px){.topbar{flex-wrap:wrap;align-content:center;justify-content:space-between;gap:6px!important;height:86px}.topbar nav{height:30px;order:3;width:100%;justify-content:space-around;gap:3px}.topbar .nav-button[aria-current]::after{bottom:1px}.topbar .engine{display:flex;max-width:155px;overflow:hidden;text-overflow:ellipsis;font-size:10px}.grading-page{--nav-height:86px}.grade-heading h1{font-size:42px}.grade-grid{gap:20px}.marked-criteria{grid-template-columns:1fr}.final-actions{align-items:flex-start;flex-direction:column}.mark-number{font-size:45px}.mark-summary{padding:11px;align-items:flex-start;flex-wrap:wrap}.summary-status{text-align:left}.grade-empty{padding:12px;gap:14px}.empty-mark{font-size:28px}.capture-actions{gap:8px}.capture-actions .primary,.capture-actions .secondary{flex:1;min-width:116px}.capture-actions .text-button{flex-basis:100%;text-align:left}.criteria-head{padding-right:23px}.criterion{grid-template-columns:minmax(0,1fr) 59px 21px}.workflow{gap:7px;font-size:11px}.workflow i{width:13px}}
 @media(prefers-reduced-motion:reduce){.grading-surface{--glow-x:80%!important;--glow-y:12%!important}}
+
+/* Automatic marking, visually consistent with the notebook spread. */
+.mark-mode{display:grid;grid-template-columns:1fr 1fr;border:1px solid #a6af97;border-radius:4px;padding:3px;gap:3px;background:#e7e9d7}
+.mark-mode button{font:600 13px/1.3 inherit;font-size:13px;font-weight:600;color:#385641;border:0;background:transparent;border-radius:2px;padding:10px 7px;cursor:pointer}
+.mark-mode button[aria-pressed="true"]{background:#365b43;color:#fff9e8;box-shadow:0 1px 3px #1c3b3944}
+.auto-max{width:110px;max-width:100%;padding:10px;border:1px solid #a6af97;border-radius:2px;background:#fcf7e9;color:#30483a;font-size:17px}
+.generated-scheme{margin-bottom:15px;padding:15px;border:1px solid #c7c6af;background:#f9f4e5}
+.generated-scheme h3{font:21px var(--serif);margin:0 0 8px;color:#30483a}
+#generated-answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:0 0 8px}
+.generated-scheme button{margin-top:10px}
+.grading-page [hidden]{display:none!important}

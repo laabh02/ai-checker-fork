@@ -76,3 +76,37 @@ class EvaluationTests(unittest.TestCase):
             r=self.client.get("/api/v1/evaluation/health")
             self.assertEqual(r.status_code,200)
             self.assertFalse(r.json()["ready"])
+
+    def test_auto_grade_generates_scheme_without_student_answer(self):
+        data = {"question":"What is photosynthesis?", "answer":"Plants convert light into chemical energy.", "max_marks":2}
+        generated = {"solution":"Step 1: Plants convert light into chemical energy.",
+                     "criteria":[{"description":"Step 1: Explains energy conversion", "max_marks":2}],
+                     "notes":"", "needs_review":False}
+        result = {"criteria":[{"index":0,"marks":2,"evidence":data["answer"],"reason":"Correct."}],
+                  "feedback":"Good explanation.", "needs_review":False}
+        with patch.object(e, "_local_chat", side_effect=[generated,result]) as chat:
+            r = self.client.post("/api/v1/evaluation/grade-auto",json=data)
+            self.assertEqual(r.status_code,200,r.text)
+            self.assertNotIn(data["answer"],chat.call_args_list[0].args[1])
+            self.assertIn(data["answer"],chat.call_args_list[1].args[1])
+            self.assertEqual(r.json()["mode"],"automatic")
+            self.assertEqual(r.json()["suggested_total"],2)
+            self.assertEqual(r.json()["reference"],generated["solution"])
+
+    def test_auto_grade_invalid_total_rejected(self):
+        data = {"question":"A question", "answer":"An answer", "max_marks":2}
+        generated = {"solution":"Step 1: Expected answer", "criteria":[{"description":"Step 1: Correct","max_marks":1}],
+                     "notes":"", "needs_review":False}
+        with patch.object(e,"_local_chat",return_value=generated) as chat:
+            r=self.client.post("/api/v1/evaluation/grade-auto",json=data)
+            self.assertEqual(r.status_code,502)
+            self.assertEqual(chat.call_count,1)
+
+    def test_auto_grade_needs_context(self):
+        data = {"question":"Describe the diagram", "answer":"An answer", "max_marks":2}
+        generated = {"solution":"Step 1: Diagram missing", "criteria":[{"description":"Step 1: Describes diagram","max_marks":2}],
+                     "notes":"Diagram missing.", "needs_review":True}
+        with patch.object(e,"_local_chat",return_value=generated) as chat:
+            r=self.client.post("/api/v1/evaluation/grade-auto",json=data)
+            self.assertEqual(r.status_code,422)
+            self.assertEqual(chat.call_count,1)
