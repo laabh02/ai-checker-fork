@@ -4,6 +4,7 @@ No remote inference service or generated/demo scores are used.
 from functools import lru_cache
 from threading import RLock
 import warnings
+import gc
 from ..core.config import MODELS, MODEL_CACHE_DIR, DEFAULT_MODEL, MAX_TOKENS
 
 _lock = RLock()
@@ -96,3 +97,11 @@ def model_runtime_available():
 def loaded_models():
     with _lock:
         return sorted(_loaded_models)
+
+
+def release_detector():
+    """Return model memory after a portable scan."""
+    with _lock:
+        _cached_model.cache_clear()
+        _loaded_models.clear()
+    gc.collect()

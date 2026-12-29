@@ -19,6 +19,10 @@ Open **Mark answers** to photograph an answer, verify its transcription, enter a
 
 Marking is independent of DACTYL: suggested marks must be reviewed and approved by a teacher.
 
+## Portable Windows build
+
+See [build a self-contained portable folder](PORTABLE_BUILD.md) to package the local Python and Ollama runtimes and both downloaded models together. No model weights are stored on GitHub.
+
 ## Important limitations
 
 DACTYL returns a model signal, not a calibrated probability or proof of AI authorship. Short answers and unfamiliar writing styles may be unreliable. Never use a score alone to penalize a student. The 50-word minimum and score labels are product-level guardrails, not validated accuracy thresholds.

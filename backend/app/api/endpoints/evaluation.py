@@ -7,7 +7,8 @@ import base64
 import binascii
 import json
 import math
-import threading
+import os
+from ...core.inference import inference_slot
 import urllib.error
 import urllib.request
 from typing import Annotated
@@ -17,10 +18,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 router = APIRouter(prefix="/evaluation", tags=["teacher evaluation"])
 MODEL = "qwen3.5:4b"
-OLLAMA = "http://127.0.0.1:11434"
+OLLAMA_PORT = int(os.environ.get("AUTHORSHIP_OLLAMA_PORT", "11434"))
+if not 1024 <= OLLAMA_PORT <= 65535:
+    raise ValueError("Invalid local Ollama port.")
+OLLAMA = f"http://127.0.0.1:{OLLAMA_PORT}"
 # Do not inherit a system HTTP proxy for private student material.
 _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-_slot = threading.BoundedSemaphore(1)
+_slot = inference_slot
 MAX_IMAGE = 5 * 1024 * 1024
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
