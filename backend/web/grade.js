@@ -1,7 +1,9 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const answer=$("student-answer"),question=$("question"),reference=$("reference"),confirmed=$("confirmed");
-let photo=null, stream=null, cameraGeneration=0, photoGeneration=0, busy=false, revision=0, report=null, approved=null, ocrUsed=false, mode="automatic", rubricSource="Teacher supplied";
+let photo=null, stream=null, cameraGeneration=0, photoGeneration=0, busy=false, revision=0, report=null, approved=null, ocrUsed=false, mode="automatic", rubricSource="Teacher supplied", cachedScheme=null;
+const completedReports=[];
+const studentRef=$("student-ref");
 const workflow=[...document.querySelectorAll(".workflow span")];
 const error=(id,message="")=>{$(id).textContent=message;$(id).hidden=!message};
 const setStep=n=>workflow.forEach((x,i)=>x.classList.toggle("current",i===n));
@@ -12,15 +14,31 @@ const fieldValues=()=>[...$("criteria").querySelectorAll(".criterion")].map(row=
 const maxTotal=()=>fieldValues().reduce((s,c)=>s+(c.max_marks||0),0);
 const payload=()=>mode==="automatic"?{question:question.value.trim(),answer:answer.value.trim(),max_marks:num($("auto-max").value)}:({question:question.value.trim(),reference:reference.value.trim(),answer:answer.value.trim(),criteria:fieldValues()});
 const needsConfirmation=()=>Boolean(photo||ocrUsed);
+const cacheMatches=p=>mode==="automatic"&&cachedScheme&&cachedScheme.question===p.question&&cachedScheme.max_marks===p.max_marks;
+const sessionReports=()=>approved?[...completedReports,approved]:[...completedReports];
+const updateSession=()=>{
+ const count=completedReports.length+(approved?1:0);
+ $("session-summary").hidden=count===0;$("session-count").textContent=String(count);
+ $("session-csv").disabled=count===0;$("session-export").disabled=count===0;
+ $("next-answer").disabled=busy||!approved;
+};
+function updateCachedScheme(){
+ const cached=cacheMatches(payload());
+ $("cached-scheme").hidden=!cached;
+ if(cached){
+  $("cached-scheme-text").textContent=cachedScheme.reference+"\n\n"+cachedScheme.criteria.map(c=>c.description+" ("+fmt(c.max_marks)+" marks)").join("\n");
+ }
+ $("regenerate-scheme").disabled=busy;
+}
 const ready=()=>{const p=payload();if(!p.question||!p.answer||(needsConfirmation()&&!confirmed.checked))return false;
  if(mode==="automatic")return p.max_marks!==null&&p.max_marks>=.5&&p.max_marks<=300&&half(p.max_marks);
  return Boolean(p.reference&&p.criteria.length&&p.criteria.every(c=>c.description&&c.max_marks!==null&&c.max_marks>0&&c.max_marks<=100&&half(c.max_marks))&&maxTotal()<=300&&p.question.length+p.reference.length+p.answer.length+p.criteria.reduce((s,c)=>s+c.description.length,0)<=18000)};
 function invalidate(){
  revision++;report=null;approved=null;$("grade-result").hidden=true;$("grade-empty").hidden=false;$("teacher-confirm").checked=false;
- $("authorship-result").hidden=true;setStep(0);error("grade-error");
+ $("authorship-result").hidden=true;setStep(0);error("grade-error");updateSession();
 }
 function update(){
- $("rubric-total").textContent=fmt(maxTotal());
+ $("rubric-total").textContent=fmt(maxTotal());updateCachedScheme();updateSession();
  $("auto-fields").hidden=mode!=="automatic";$("rubric-fields").hidden=mode==="automatic";$("manual").hidden=mode==="automatic";
  $("mode-auto").setAttribute("aria-pressed",String(mode==="automatic"));$("mode-rubric").setAttribute("aria-pressed",String(mode==="rubric"));
  $("mode-auto").disabled=busy;$("mode-rubric").disabled=busy;
@@ -29,7 +47,7 @@ function update(){
  $("transcribe").disabled=busy||!photo;
  $("open-camera").disabled=busy;$("photo-file").disabled=busy;
  $("clear-answer").disabled=busy;$("remove-photo").disabled=busy;
- $("grade-readiness").textContent=busy?"Local AI is working. This can take a moment on CPU.":ready()?(mode==="automatic"?"Ready to generate a scheme and suggest marks.":"Ready to suggest marks or mark manually."):(needsConfirmation()&&!confirmed.checked?"Confirm the transcription against the original.":mode==="automatic"?"Enter the question, maximum marks and student answer.":"Enter the question, marking guidance and criteria.");
+ $("grade-readiness").textContent=busy?"Local AI is working. This can take a moment on CPU.":ready()?(mode==="automatic"?(cacheMatches(payload())?"Ready to mark against your reviewed scheme.":"Ready to generate a scheme and suggest marks."):"Ready to suggest marks or mark manually."):(needsConfirmation()&&!confirmed.checked?"Confirm the transcription against the original.":mode==="automatic"?"Enter the question, maximum marks and student answer.":"Enter the question, marking guidance and criteria.");
  $("add-criterion").disabled=$("criteria").children.length>=12;
  for(const remove of $("criteria").querySelectorAll(".remove-criterion"))remove.disabled=$("criteria").children.length===1;
 }
@@ -50,13 +68,20 @@ function row(description="",maximum=2){
  const remove=document.createElement("button");remove.type="button";remove.className="remove-criterion";remove.textContent="×";remove.setAttribute("aria-label","Remove criterion");remove.addEventListener("click",()=>{el.remove();invalidate();update()});
  el.append(desc,marks,remove);$("criteria").append(el);return desc;
 }
-function changeMode(next){if(busy||mode===next)return;mode=next;invalidate();update();}
+function changeMode(next){if(busy||mode===next)return;cachedScheme=null;mode=next;invalidate();update();}
  $("mode-auto").addEventListener("click",()=>changeMode("automatic"));
  $("mode-rubric").addEventListener("click",()=>changeMode("rubric"));
- $("auto-max").addEventListener("input",()=>{invalidate();update()});
+ $("auto-max").addEventListener("input",()=>{cachedScheme=null;invalidate();update()});
+ $("regenerate-scheme").addEventListener("click",()=>{
+  if(busy||!cachedScheme)return;
+  if(report&&!window.confirm("Discard this report and generate a new scheme? Export or choose Next answer first to keep an approved report."))return;
+  cachedScheme=null;invalidate();update();
+ });
  row();$("add-criterion").addEventListener("click",()=>{const d=row("",1);invalidate();update();d.focus()});
 $("criteria").addEventListener("input",()=>{invalidate();update()});
-for(const el of [question,reference])el.addEventListener("input",()=>{invalidate();update()});
+question.addEventListener("input",()=>{cachedScheme=null;invalidate();update()});
+ reference.addEventListener("input",()=>{invalidate();update()});
+ studentRef.addEventListener("input",()=>{if(report){unapprove();updateFinal()}});
 answer.addEventListener("input",()=>{confirmed.checked=false;invalidate();update()});
 confirmed.addEventListener("change",()=>{invalidate();update()});
 function clearPhoto(){
@@ -64,7 +89,14 @@ function clearPhoto(){
  $("capture-status").textContent="Your photo stays on this device. Camera access requires permission.";error("scan-error");update();
 }
 $("remove-photo").addEventListener("click",()=>{clearPhoto();confirmed.checked=false;invalidate();update()});
-$("clear-answer").addEventListener("click",()=>{clearPhoto();answer.value="";confirmed.checked=false;ocrUsed=false;invalidate();update()});
+function resetStudent(){
+ clearPhoto();answer.value="";studentRef.value="";confirmed.checked=false;ocrUsed=false;
+ $("feedback").value="";$("marked-criteria").replaceChildren();invalidate();update();
+}
+$("clear-answer").addEventListener("click",()=>{
+ if(approved&&!window.confirm("Clear this approved answer without adding it to the session? Choose Next answer to keep it."))return;
+ resetStudent();
+});
 function imageFromFile(file){
  return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(Error("This image could not be opened."))};img.src=url});
 }
@@ -146,7 +178,15 @@ function render(result,p,manual=false){
 }
 $("grade").addEventListener("click",async()=>{
  if(busy||!ready())return;const p=payload(),id=revision;busy=true;update();error("grade-error");setStep(1);$("grade").textContent="Evaluating…";
- try{const result=await request(mode==="automatic"?"evaluation/grade-auto":"evaluation/grade",p);if(id===revision)render(result,p);}
+ try{
+  const scheme=cacheMatches(p)?cachedScheme:null;
+  const result=scheme
+   ? await request("evaluation/grade",{question:p.question,reference:scheme.reference,answer:p.answer,criteria:scheme.criteria})
+   : await request(mode==="automatic"?"evaluation/grade-auto":"evaluation/grade",p);
+  if(scheme)Object.assign(result,{mode:"automatic",reference:scheme.reference,scheme_notes:scheme.scheme_notes,
+    reference_source:"AI-generated rubric reused after teacher review"});
+  if(id===revision)render(result,p);
+ }
  catch(e){if(id===revision){error("grade-error",e.message);setStep(0)}}
  finally{busy=false;$("grade").textContent="Suggest marks";update();health()}
 });
@@ -168,17 +208,49 @@ function marks(){
 function unapprove(){approved=null;$("teacher-confirm").checked=false;$("review-status").textContent="Draft";$("approval-status").textContent="Approval is required before export.";$("report-label").textContent=report?.manual?"Manual marking · teacher review required":"Suggested marks · teacher review required";}
 function updateFinal(){
  const list=marks(), total=list?list.reduce((s,n)=>s+n,0):null;
- $("mark-score").textContent=fmt(total);$("approve").disabled=!list||!$("teacher-confirm").checked;$("export").disabled=!approved;
+ $("mark-score").textContent=fmt(total);$("approve").disabled=!list||!$("teacher-confirm").checked;$("export").disabled=!approved;updateSession();
 }
 $("feedback").addEventListener("input",()=>{unapprove();updateFinal()});
 $("teacher-confirm").addEventListener("change",()=>{if(!$("teacher-confirm").checked)unapprove();updateFinal()});
 $("approve").addEventListener("click",()=>{
  const list=marks();if(!report||!list||!$("teacher-confirm").checked)return;
- approved={mode:report.manual?"manual":report.data.mode||"rubric",reference_source:report.data.reference_source||rubricSource,question:report.inputs.question,reference:report.inputs.reference,student_answer:report.inputs.answer,criteria:report.data.criteria.map((c,i)=>({...c,final_marks:list[i]})),final_total:list.reduce((s,v)=>s+v,0),maximum_total:report.data.max_total,feedback:$("feedback").value,model:report.data.model,teacher_approved:true,approved_at:new Date().toISOString()};
+ approved={answer_number:completedReports.length+1,student_ref:studentRef.value.trim(),mode:report.manual?"manual":report.data.mode||"rubric",reference_source:report.data.reference_source||rubricSource,question:report.inputs.question,reference:report.inputs.reference,student_answer:report.inputs.answer,criteria:report.data.criteria.map((c,i)=>({...c,final_marks:list[i]})),final_total:list.reduce((s,v)=>s+v,0),maximum_total:report.data.max_total,feedback:$("feedback").value,model:report.data.model,teacher_approved:true,approved_at:new Date().toISOString()};
  $("review-status").textContent="Teacher approved";$("report-label").textContent="Final marks";$("approval-status").textContent="Marked and approved. Export is ready.";updateFinal();
 });
+function downloadFile(filename,content,type){
+ const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 $("export").addEventListener("click",()=>{
- if(!approved)return;const blob=new Blob([JSON.stringify(approved,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="authorship-marking-report.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ if(approved)downloadFile("authorship-marking-report.json",JSON.stringify(approved,null,2),"application/json");
+});
+$("next-answer").addEventListener("click",()=>{
+ if(busy||!approved||!report)return;
+ if(mode==="automatic"&&report.data.mode==="automatic"){
+  cachedScheme={question:approved.question,max_marks:approved.maximum_total,reference:approved.reference,
+    criteria:report.data.criteria.map(({description,max_marks})=>({description,max_marks})),
+    scheme_notes:report.data.scheme_notes||""};
+ }
+ completedReports.push(approved);resetStudent();
+ $("capture-heading").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
+ studentRef.focus({preventScroll:true});
+});
+$("session-export").addEventListener("click",()=>{
+ const reports=sessionReports();if(!reports.length)return;
+ downloadFile("authorship-marking-session.json",JSON.stringify({version:1,exported_at:new Date().toISOString(),reports},null,2),"application/json");
+});
+function csvCell(value){
+ let text=String(value??"");
+ // Avoid spreadsheet formula injection in teacher-entered text.
+ if(typeof value==="string"&&(/^[\s\x00-\x1f]*[=+\-@]/.test(text)||/^[\t\r\n]/.test(text)))text="'"+text;
+ return '"'+text.replace(/"/g,'""')+'"';
+}
+$("session-csv").addEventListener("click",()=>{
+ const reports=sessionReports();if(!reports.length)return;
+ const rows=[["Answer","Student reference","Question","Marks awarded","Maximum marks","Percentage","Approved at"],
+  ...reports.map(r=>[r.answer_number,r.student_ref,r.question,r.final_total,r.maximum_total,
+    Math.round(10000*r.final_total/r.maximum_total)/100,r.approved_at])];
+ downloadFile("authorship-marks.csv","\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 $("authorship-check").addEventListener("click",async()=>{
  if(!report||busy)return;const rev=revision,button=$("authorship-check");

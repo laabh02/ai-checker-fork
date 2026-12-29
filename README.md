@@ -19,6 +19,8 @@ Open **Mark answers** to photograph an answer, verify its transcription, enter o
 
 The solve-first marking scheme generator is adapted from [Liang Gou’s AI Grader](https://github.com/LiangGou/ai-grader) (MIT). See the [license](backend/app/models/AI-GRADER-LICENSE.txt). It uses the same existing Qwen model; no OpenAI API key or additional model is required.
 
+For a class, approve the first answer and choose **Next answer**. Authorship keeps the reviewed scheme for subsequent students and provides CSV scores and JSON reports for the session. Student references are optional and never included in model requests. Export before closing or refreshing the tab.
+
 Marking is independent of DACTYL: suggested marks must be reviewed and approved by a teacher.
 
 ## Portable Windows build

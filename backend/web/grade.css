@@ -74,3 +74,16 @@
 #generated-answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:0 0 8px}
 .generated-scheme button{margin-top:10px}
 .grading-page [hidden]{display:none!important}
+
+/* Marking-session controls stay within the notebook palette. */
+.session-summary{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid #d9dfb944;background:#142e27a8;color:#f1ebd8;padding:14px 18px;margin:0 0 18px;border-radius:4px}
+.session-info{min-width:0}.session-info strong{font:22px/1.2 var(--serif)}.session-info p{font-size:12px;margin:5px 0 0;color:#c4d0ba}
+.session-actions{display:flex;gap:8px;flex-wrap:wrap}.session-actions .secondary{background:#e7ebd8;color:#30483a}
+.student-ref-label{margin-top:0}
+.student-ref{width:100%;padding:9px 12px;font-size:14px;border:1px solid #a6af97;border-radius:2px;background:#fcf7e9a6;color:#30483a;margin-bottom:14px}
+.cached-scheme{margin-top:16px;border:1px solid #a6af97;border-left:3px solid #758868;background:#e4e9d4;padding:11px 12px}
+.cached-scheme-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#30483a}.cached-scheme-head strong{font-size:13px}
+.cached-scheme details{margin-top:9px;font-size:12px;color:#405e47}.cached-scheme summary{cursor:pointer;font-weight:600}
+#cached-scheme-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.final-buttons .next-answer{min-width:125px}
+@media(max-width:650px){.session-summary{padding:12px}.session-actions{width:100%}.session-actions .secondary{flex:1;min-width:130px}}

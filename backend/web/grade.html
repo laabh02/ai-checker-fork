@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#203d35">
   <title>Authorship — Mark an answer</title>
   <link rel="stylesheet" href="/assets/styles.css?v=8">
-  <link rel="stylesheet" href="/assets/grade.css?v=2">
-  <script src="/assets/grade.js?v=2" defer></script>
+  <link rel="stylesheet" href="/assets/grade.css?v=3">
+  <script src="/assets/grade.js?v=3" defer></script>
 </head>
 <body class="grading-page">
   <header class="topbar">
@@ -21,9 +21,21 @@
         <div><a href="/" class="back">← Back to the desk</a><h1>Mark an answer.</h1><p>From a photographed page to marks you can review and approve.</p></div>
         <div class="workflow" aria-label="Marking workflow"><span class="current">01 Capture</span><i></i><span>02 Marking</span><i></i><span>03 Review</span></div>
       </div>
+      <section class="session-summary" id="session-summary" aria-label="Marking session" hidden>
+        <div class="session-info">
+          <strong><span id="session-count">0</span> approved answers</strong>
+          <p>Export before leaving or refreshing. This session is kept in this tab only.</p>
+        </div>
+        <div class="session-actions">
+          <button type="button" class="secondary" id="session-csv" disabled>Export marks (CSV)</button>
+          <button type="button" class="secondary" id="session-export" disabled>Export all reports (JSON)</button>
+        </div>
+      </section>
       <div class="grade-grid">
         <section class="paper capture-paper" aria-labelledby="capture-heading">
           <header class="section-head"><div><h2 id="capture-heading">Student answer</h2><p>Photograph one answer or enter it yourself.</p></div><button type="button" class="text-button" id="clear-answer">Clear answer</button></header>
+          <label class="field-label student-ref-label" for="student-ref">Student reference <small>Optional</small></label>
+          <input type="text" class="student-ref" id="student-ref" maxlength="80" autocomplete="off" placeholder="e.g. Roll no. 12">
           <div class="scan-frame" id="scan-frame">
             <div id="scan-placeholder" class="scan-placeholder">
               <div class="scan-paper" aria-hidden="true"><i></i><i></i><i></i><i></i><span>✎</span></div>
@@ -59,6 +71,14 @@
             <label class="field-label" for="auto-max">Maximum marks</label>
             <input class="auto-max" id="auto-max" type="number" min=".5" max="300" step=".5" value="2">
             <p class="field-note">Include all question context, including any relevant passage or diagram description. AI generates its own answer and criteria first.</p>
+            <div id="cached-scheme" class="cached-scheme" hidden>
+              <div class="cached-scheme-head">
+                <strong>Using your reviewed scheme</strong>
+                <button type="button" class="text-button" id="regenerate-scheme">Generate new</button>
+              </div>
+              <p class="field-note">The next answer uses the same criteria instead of generating them again.</p>
+              <details><summary>View model answer and criteria</summary><p id="cached-scheme-text"></p></details>
+            </div>
           </div>
           <div id="rubric-fields" hidden>
           <label class="field-label" for="reference">Model answer or marking guidance</label>
@@ -90,7 +110,7 @@
             <div id="marked-criteria" class="marked-criteria"></div>
             <label class="field-label" for="feedback">Feedback to student <small>Editable</small></label>
             <textarea class="feedback" id="feedback" rows="3" maxlength="2000" placeholder="Write constructive feedback here."></textarea>
-            <div class="final-actions"><label class="checkline"><input id="teacher-confirm" type="checkbox"> <span>I have reviewed the marking scheme, evidence and all marks.</span></label><div class="final-buttons"><button class="primary" id="approve" type="button" disabled>Approve marks</button><button class="secondary" id="export" type="button" disabled>Export report</button></div></div>
+            <div class="final-actions"><label class="checkline"><input id="teacher-confirm" type="checkbox"> <span>I have reviewed the marking scheme, evidence and all marks.</span></label><div class="final-buttons"><button class="primary" id="approve" type="button" disabled>Approve marks</button><button class="secondary" id="export" type="button" disabled>Export report</button><button class="primary next-answer" id="next-answer" type="button" disabled>Next answer <span aria-hidden="true">&#8594;</span></button></div></div>
             <p class="field-note" id="approval-status" aria-live="polite">Approval is required before export.</p>
             <div class="authorship-extra">
               <div><h3>Optional authorship review</h3><p>DACTYL is separate from marking. AI-writing signals must never change scores automatically.</p></div>
@@ -100,7 +120,7 @@
           </div>
         </section>
       </div>
-      <footer class="workspace-footer"><span>Authorship · Local evaluation</span><span>Student work is not stored by Authorship</span><a href="/docs">API documentation ↗</a></footer>
+      <footer class="workspace-footer"><span>Authorship · Local evaluation</span><span>Student work stays local; export before closing</span><a href="/docs">API documentation ↗</a></footer>
     </div>
   </main>
   <dialog class="camera-dialog" id="camera-dialog">

@@ -23,6 +23,16 @@ The evaluation module uses Ollama's vision-capable Qwen 3.5 4B model for both tr
 5. Inspect the generated answer, each criterion, suggestion, evidence and reason. Enter or adjust the final mark for each criterion and edit feedback.
 6. Confirm review and click **Approve marks**. Export the approved report as JSON if needed. Changing inputs or marks invalidates the approval.
 
+## Mark several students
+
+1. Mark and approve the first student's answer. You can enter an optional student reference (for example, roll number).
+2. Click **Next answer**. The approved report is kept for this browser session; the next student's camera image, answer, and reference are cleared.
+3. Leave the question and maximum marks unchanged to use the reviewed scheme. This sends one grading request per subsequent answer rather than generating the scheme again.
+4. Change the question, maximum marks, or select **Generate new** to create a fresh scheme. You may also use your own rubric.
+5. Review and approve each report. The session summary exports only approved marks: **Export marks (CSV)** for a grade sheet or **Export all reports (JSON)** for the detailed records.
+
+The session exists in browser memory only, so refreshing or closing the tab discards it. Export before leaving. Editing a current approved report requires approval again. Clicking **Next answer** archives it for that session. CSV exports contain a row per answer, not an automatically calculated student or exam total.
+
 ## Important
 
 This is a teacher-assistance prototype, not a validated automated marking system. Never assign grades automatically from an AI output; test it on representative answer sheets and review every result. Use manual marking if handwriting cannot be transcribed or diagrams and mathematical working are not captured reliably.
@@ -40,6 +50,16 @@ From `backend` with development dependencies installed, run:
 ```
 The evaluation tests mock model outputs to check validation and score handling; they do not establish classroom accuracy.
 
+The browser session test uses Playwright and mocks only the model API responses. Install Playwright for development, then run:
+
+```powershell
+npm install --no-save --no-package-lock playwright
+npx playwright install chromium
+node backend/tests/browser/test_marking_session.cjs
+```
+
+Set `PLAYWRIGHT_MODULE` to the installed Playwright module path if needed, or `CHROME_EXECUTABLE` to use an existing Chrome installation.
+
 ## Upstream credit
 
-The solve-first method adapts Liang Gou’s [AI Grader](https://github.com/LiangGou/ai-grader), MIT licensed. We adapted the solution-and-rubric prompts and point/step validation rather than running the original cloud-based Flask app. The original text and full copyright notice are in \`backend/app/models/AI-GRADER-LICENSE.txt\`. The implementation uses local Qwen and our existing evidence-validated grading endpoint. It is not an independent correctness verifier.
+The solve-first method adapts Liang Gou’s [AI Grader](https://github.com/LiangGou/ai-grader), MIT licensed. We adapted the solution-and-rubric prompts and point/step validation rather than running the original cloud-based Flask app. The original text and full copyright notice are in `backend/app/models/AI-GRADER-LICENSE.txt`. The implementation uses local Qwen and our existing evidence-validated grading endpoint. It is not an independent correctness verifier.

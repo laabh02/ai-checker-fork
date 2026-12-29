@@ -29,6 +29,13 @@ marking. Own rubric mode supports a teacher-supplied marking scheme. No new
 models or cloud APIs are required. Two AI calls can be slow on CPU.
 Adapted from Liang Gou’s MIT-licensed AI Grader; notice in licenses/.
 
+MARK SEVERAL ANSWERS
+Approve a report, then click Next answer. The next student starts with the
+same reviewed question and marking scheme, avoiding another generation call.
+You can enter an optional student reference. The session exports approved
+marks to CSV and all approved detailed reports to JSON. These items stay only
+in this browser tab; export before refreshing or closing it.
+
 TEACHER REVIEW
 Verify any transcription against the original. Suggestions are not validated
 grades; approve or correct every score yourself. DACTYL produces a model signal
